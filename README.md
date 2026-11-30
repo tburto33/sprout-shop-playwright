@@ -52,7 +52,7 @@ Password for every user: `leafy_pass`
 
 ## Selectors
 
-Like SauceDemo, elements use a `data-test` attribute. The Playwright config sets
+Elements use a `data-test` attribute. The Playwright config sets
 `testIdAttribute: 'data-test'`, so use `page.getByTestId('login-button')`.
 
 Examples: `username`, `password`, `login-button`, `error`, `inventory-item`, `inventory-item-name`,
@@ -71,11 +71,6 @@ tests/
   components/          component objects (InventoryCard, scoped to a single plant card)
   helpers/             reusable soft-assertion helpers (multiVisAndEnabledCheck, multiHiddenCheck, ...)
   data/                users and the expected catalog (independent test oracle)
-  login.spec.ts        data-driven negative cases, redirects, logout
-  inventory.spec.ts    landing state, per-plant card details, sorting, cart badge, detail page
-  cart.spec.ts         add/remove, persistence across reload
-  checkout.spec.ts     end-to-end with computed totals, validation, cancel paths
-  users.spec.ts        glitchy users: dialogs, slow login, test.fail() for known defects
 ```
 
 Imports use TypeScript path aliases (`@fixtures`, `@pages/*`, `@components/*`, `@helpers/*`, `@data/*`),
@@ -91,16 +86,6 @@ projects, `webServer` config, env-driven config, and a GitHub Actions workflow.
 Copy `.env.example` to `.env` to override `BASE_URL`, `PORT`, `TEST_USERNAME` or `TEST_PASSWORD`.
 It is loaded with Node's built-in `process.loadEnvFile` (no `dotenv` dependency), and every value has a
 default, so the suite runs with no `.env` at all.
-
-## Ideas to extend it (good portfolio material)
-
-- Visual regression with `toHaveScreenshot()` (and see why `visual_user` breaks it)
-- Accessibility checks with `@axe-core/playwright`
-- API-level setup, or network mocking with `page.route()`
-- Dockerfile + compose to run site and tests together (DevOps angle)
-- Sharding and a merged blob report in CI
-- Allure or Playwright trace artifacts published from CI
-- Add a bug flag (e.g. `?bug=tax`) to the app and write tests that catch it
 
 ## Notes
 
