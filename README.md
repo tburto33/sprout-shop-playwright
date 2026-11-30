@@ -1,6 +1,6 @@
 # 🪴 Sprout Shop
 
-Most public demo sites either go down, change their DOM without warning, or hide the edge cases I actually want to test. I built this lightweight, zero-dependency houseplant shop (plain Node + static HTML/JS) to give my Playwright + TypeScript suite a fast, deterministic System Under Test I fully control—complete with intentional quirks for practicing real-world automation patterns.
+Most public demo sites either go down, change their DOM without warning, or hide the edge cases I actually want to test. I built this lightweight, zero-dependency houseplant shop (plain Node + static HTML/JS) to give my Playwright + TypeScript suite a fast, deterministic System Under Test I fully control, complete with intentional quirks for practicing real-world automation patterns.
 
 From here I plan to expand upon the complexity of the local site to allow for richer testing and control. Roadmap items include:
 
