@@ -1,3 +1,5 @@
+[![Playwright Tests](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml/badge.svg)](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml)
+
 # 🪴 Sprout Shop
 
 Most public demo sites either go down, change their DOM without warning, or hide the edge cases I actually want to test. I built this lightweight, zero-dependency houseplant shop (plain Node + static HTML/JS) to give my Playwright + TypeScript suite a fast, deterministic System Under Test I fully control, complete with intentional quirks for practicing real-world automation patterns.
