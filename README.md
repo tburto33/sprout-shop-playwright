@@ -27,6 +27,17 @@ npm run report                # open the last HTML report
 
 Requires Node 18+. To run in one browser only: `npm run test:chromium`.
 
+## Docker
+
+Runs the site and the full suite in containers. Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) is required.
+
+```bash
+npm run docker:test           # build, start the site, run all tests
+npm run docker:down           # remove the containers
+```
+
+The report is saved to `docker-results/playwright-report/index.html`.
+
 ## Pages
 
 | Page | URL |
@@ -88,6 +99,8 @@ projects, `webServer` config, env-driven config, and a GitHub Actions workflow.
 Copy `.env.example` to `.env` to override `BASE_URL`, `PORT`, `TEST_USERNAME` or `TEST_PASSWORD`.
 It is loaded with Node's built-in `process.loadEnvFile` (no `dotenv` dependency), and every value has a
 default, so the suite runs with no `.env` at all.
+
+Docker uses the same `.env`, except `BASE_URL`: in Docker the tests always target the site container.
 
 ## Notes
 

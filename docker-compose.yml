@@ -1,0 +1,50 @@
+# One command runs the site and the full suite against it:
+# docker compose up --build --exit-code-from tests
+# Reports land in ./docker-results on your machine.
+#
+# .env support (optional, same file as local runs):
+#   - PORT is read by Compose itself (${PORT:-3000} below) to set the site's port.
+#   - TEST_USERNAME / TEST_PASSWORD are passed into the test container via env_file.
+#   - BASE_URL from .env is ignored here on purpose: it usually says localhost, which
+#     inside the test container means the test container, not the site.
+
+services:
+  # Don't name this service "app": Chromium HSTS-preloads the .app TLD, so it would
+  # force http://app:3000 to HTTPS and fail with ERR_SSL_PROTOCOL_ERROR.
+  sprout-shop:
+    build:
+      context: .
+      target: app
+    environment:
+      PORT: ${PORT:-3000}
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}" # so you can also browse the site while it's up
+    init: true # node as PID 1 ignores SIGTERM; tini forwards it so shutdown is instant
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:' + process.env.PORT + '/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  tests:
+    build:
+      context: .
+      target: tests
+    depends_on:
+      sprout-shop:
+        condition: service_healthy # don't start tests until the site responds
+    env_file:
+      - path: .env
+        required: false # the suite runs on defaults when there's no .env
+    # Values here override anything with the same name from env_file.
+    environment:
+      CI: "true" # same retries/workers/forbidOnly behavior as GitHub Actions
+      BASE_URL: http://sprout-shop:${PORT:-3000} # the service name, resolved by Docker's network
+      # Write results under a mounted parent folder. Playwright deletes its output
+      # folders before each run, which fails if the folder itself is a mount point.
+      PLAYWRIGHT_HTML_OUTPUT_DIR: /app/docker-results/playwright-report
+    command: ["npx", "playwright", "test", "--output=/app/docker-results/test-results"]
+    volumes:
+      - ./docker-results:/app/docker-results
+    ipc: host # recommended by Playwright: Chromium can crash with Docker's small default /dev/shm
+    init: true # reaps browser zombie processes
