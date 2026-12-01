@@ -20,7 +20,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // In CI each shard writes a "blob" (raw results) that the merge job combines into one HTML
+  // report. Locally we still get the normal HTML report straight away.
+  reporter: process.env.CI
+    ? [['list'], ['blob']]
+    : [['list'], ['html', { open: 'never' }]],
 
   use: {
     baseURL: BASE_URL,
