@@ -1,4 +1,5 @@
 [![Playwright Tests](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml/badge.svg)](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml)
+[![Latest test report](https://img.shields.io/badge/report-latest-2ea44f)](https://tburto33.github.io/sprout-shop-playwright/)
 
 # 🪴 Sprout Shop
 
@@ -37,6 +38,31 @@ npm run docker:down           # remove the containers
 ```
 
 The report is saved to `docker-results/playwright-report/index.html`.
+
+## CI
+
+GitHub Actions runs the suite on every pull request and push to `main`
+([workflow](.github/workflows/playwright.yml)).
+
+- **Sharding:** the tests are split across 3 parallel runners (`--shard=1/3`, `2/3`, `3/3`) using a job matrix.
+- **One merged report:** each shard saves a `blob` report, and a final job merges them into a single HTML report.
+- **Published report:** every push to `main` publishes the merged report to GitHub Pages:
+  **[view the latest report](https://tburto33.github.io/sprout-shop-playwright/)**. PR runs keep the report
+  as a downloadable artifact instead.
+- **No wasted runs:** a new push to a PR cancels that PR's older, outdated run.
+
+### Sharding: before and after
+
+Median of several runs. "Wall-clock" is how long you wait for CI to finish.
+
+| | Wall-clock | Test step only |
+| --- | --- | --- |
+| 1 runner (before) | _TBD_ | _TBD_ |
+| 3 shards (after) | _TBD_ | _TBD_ (slowest shard) |
+
+Each shard repeats the same setup (checkout, `npm ci`, browser install, ~1–2 min), so on a suite this size
+sharding mostly cuts the test step, not the fixed setup. It also uses more total runner minutes. The payoff
+grows as the suite grows: the test step keeps shrinking with more shards while the setup cost stays the same.
 
 ## Pages
 

@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+# One run per branch/PR at a time. A new push to a PR cancels its older, now-outdated run.
+# Runs on main are queued instead of cancelled, so a report deploy is never cut off halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
@@ -56,3 +65,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+      # Package the report for GitHub Pages (main only; PR reports stay as downloadable artifacts).
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        with:
+          path: playwright-report/
+
+  deploy-report:
+    # Publish even when tests failed (a red report is still worth seeing), as long as the merge worked.
+    if: ${{ !cancelled() && needs.merge-reports.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [merge-reports]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
