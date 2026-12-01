@@ -1,0 +1,13 @@
+node_modules
+test-results
+playwright-report
+blob-report
+docker-results
+.auth
+.env
+.git
+.github
+*.md
+Dockerfile
+docker-compose.yml
+.dockerignore

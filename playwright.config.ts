@@ -10,6 +10,9 @@ if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const PORT = process.env.PORT ?? '3000';
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const STANDARD_USER_STATE = '.auth/standard_user.json';
+// Only start the site ourselves when testing against this machine. When BASE_URL points
+// somewhere else (e.g. http://sprout-shop:3000 in docker compose), that server is already running.
+const IS_LOCAL_TARGET = ['localhost', '127.0.0.1'].includes(new URL(BASE_URL).hostname);
 
 export default defineConfig({
   testDir: './tests',
@@ -17,7 +20,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // In CI each shard writes a "blob" (raw results) that the merge job combines into one HTML
+  // report. Locally we still get the normal HTML report straight away.
+  reporter: process.env.CI
+    ? [['list'], ['blob']]
+    : [['list'], ['html', { open: 'never' }]],
 
   use: {
     baseURL: BASE_URL,
@@ -48,10 +55,12 @@ export default defineConfig({
   ],
 
   // Starts the local site automatically; reuses it if you already ran `npm start`.
-  webServer: {
-    command: 'node server.js',
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    env: { PORT },
-  },
+  webServer: IS_LOCAL_TARGET
+    ? {
+        command: 'node server.js',
+        url: BASE_URL,
+        reuseExistingServer: !process.env.CI,
+        env: { PORT },
+      }
+    : undefined,
 });

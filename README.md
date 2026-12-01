@@ -1,4 +1,5 @@
 [![Playwright Tests](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml/badge.svg)](https://github.com/tburto33/sprout-shop-playwright/actions/workflows/playwright.yml)
+[![Latest test report](https://img.shields.io/badge/report-latest-2ea44f)](https://tburto33.github.io/sprout-shop-playwright/)
 
 # 🪴 Sprout Shop
 
@@ -26,6 +27,42 @@ npm run report                # open the last HTML report
 ```
 
 Requires Node 18+. To run in one browser only: `npm run test:chromium`.
+
+## Docker
+
+Runs the site and the full suite in containers. Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) is required.
+
+```bash
+npm run docker:test           # build, start the site, run all tests
+npm run docker:down           # remove the containers
+```
+
+The report is saved to `docker-results/playwright-report/index.html`.
+
+## CI
+
+GitHub Actions runs the suite on every pull request and push to `main`
+([workflow](.github/workflows/playwright.yml)).
+
+- **Sharding:** the tests are split across 3 parallel runners (`--shard=1/3`, `2/3`, `3/3`) using a job matrix.
+- **One merged report:** each shard saves a `blob` report, and a final job merges them into a single HTML report.
+- **Published report:** every push to `main` publishes the merged report to GitHub Pages:
+  **[view the latest report](https://tburto33.github.io/sprout-shop-playwright/)**. PR runs keep the report
+  as a downloadable artifact instead.
+- **No wasted runs:** a new push to a PR cancels that PR's older, outdated run.
+
+### Sharding: before and after
+
+Median of several runs. "Wall-clock" is how long you wait for CI to finish.
+
+| | Wall-clock | Test step only |
+| --- | --- | --- |
+| 1 runner (before) | _TBD_ | _TBD_ |
+| 3 shards (after) | _TBD_ | _TBD_ (slowest shard) |
+
+Each shard repeats the same setup (checkout, `npm ci`, browser install, ~1–2 min), so on a suite this size
+sharding mostly cuts the test step, not the fixed setup. It also uses more total runner minutes. The payoff
+grows as the suite grows: the test step keeps shrinking with more shards while the setup cost stays the same.
 
 ## Pages
 
@@ -88,6 +125,8 @@ projects, `webServer` config, env-driven config, and a GitHub Actions workflow.
 Copy `.env.example` to `.env` to override `BASE_URL`, `PORT`, `TEST_USERNAME` or `TEST_PASSWORD`.
 It is loaded with Node's built-in `process.loadEnvFile` (no `dotenv` dependency), and every value has a
 default, so the suite runs with no `.env` at all.
+
+Docker uses the same `.env`, except `BASE_URL`: in Docker the tests always target the site container.
 
 ## Notes
 
