@@ -129,7 +129,7 @@ Median of several runs. "Wall-clock" is how long you wait for CI to finish.
 
 | | Wall-clock | Test step only |
 | --- | --- | --- |
-| 1 runner (before, 2 runs) | 2:29 and 3:15 | 1:33 and 1:24 |
+| 1 runner (before, 2 runs) | 2:29 and 3:15 | 1:33 and 1:24
 | 3 shards (after, 1 run (will update with more data)) | 1:43 for all shards, 2:22 with merge and deploy | 0:21/ 0:31/ 0:49 (slowest shard) |
 
 Each shard repeats the same setup (checkout, `npm ci`, browser install, ~1–2 min), so on a suite this size
