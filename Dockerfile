@@ -24,3 +24,12 @@ RUN npm ci
 COPY playwright.config.ts tsconfig.json ./
 COPY tests ./tests
 CMD ["npx", "playwright", "test"]
+
+# ---------- runner: webhook service that runs the suite on demand ----------
+# Builds on the tests image because the runner launches Playwright itself, so it needs
+# the same browsers and test files. Node runs the TypeScript directly (type stripping).
+FROM tests AS runner
+COPY runner ./runner
+ENV RUNNER_PORT=4000 RUNNER_DATA_DIR=/app/runner-data
+EXPOSE 4000
+CMD ["node", "--disable-warning=ExperimentalWarning", "runner/src/index.ts"]

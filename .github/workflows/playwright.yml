@@ -16,10 +16,41 @@ permissions:
   contents: read
 
 jobs:
+  # PRs only: a fast @smoke gate on Chromium. If it fails, the full sharded suite is skipped,
+  # so a broken PR fails in about a minute instead of tying up 3 runners.
+  smoke:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --grep @smoke --project=chromium --reporter=list,html
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: smoke-report
+          path: playwright-report/
+          retention-days: 7
+
   test:
     name: test (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    # Runs after smoke passes on PRs. On pushes to main, smoke is skipped and this runs right away.
+    needs: [smoke]
+    if: ${{ !cancelled() && (needs.smoke.result == 'success' || needs.smoke.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Official Playwright image: Node, all three browsers and their system libraries are
+    # pre-installed, so there is no slow apt install / browser download on each shard.
+    # Keep this tag in sync with @playwright/test in package-lock.json (and the Dockerfile).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
     strategy:
       # Let every shard finish even if one fails, so the merged report is complete.
       fail-fast: false
@@ -28,12 +59,7 @@ jobs:
         shardTotal: [3]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-          cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps
       - run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -42,9 +68,49 @@ jobs:
           path: blob-report/
           retention-days: 1
 
+  # Fast checks for the runner service: typecheck plus unit tests (no browsers, no Docker).
+  runner-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run runner:test
+
+  # The whole pipeline in Docker: signed webhook -> run -> report email in Mailpit.
+  runner-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      # Chromium on the host only renders the email HTML; the suite itself runs in the runner container.
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose up -d --build --wait
+      - run: npm run runner:e2e
+      - name: Runner logs
+        if: ${{ failure() }}
+        run: docker compose logs runner mailpit
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: runner-e2e-report
+          path: runner-e2e-report/
+          retention-days: 7
+
   merge-reports:
     # Run after all shards, even if some failed, so failures still show up in the report.
-    if: ${{ !cancelled() }}
+    # Skipped when the shards never ran (smoke failed), since there would be nothing to merge.
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     needs: [test]
     runs-on: ubuntu-latest
     steps:

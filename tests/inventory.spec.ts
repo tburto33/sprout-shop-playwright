@@ -1,7 +1,7 @@
 import { expect, test } from '@fixtures';
 import { PLANTS, money } from '@data/products';
 
-test.describe('Inventory', () => {
+test.describe('Inventory', { tag: '@regression' }, () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.goto();
   });

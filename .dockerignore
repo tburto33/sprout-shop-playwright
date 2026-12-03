@@ -3,6 +3,7 @@ test-results
 playwright-report
 blob-report
 docker-results
+runner-data
 .auth
 .env
 .git

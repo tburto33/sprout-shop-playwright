@@ -1,7 +1,7 @@
 import { expect, test } from '@fixtures';
 import { bySlug } from '@data/products';
 
-test.describe('Cart', () => {
+test.describe('Cart', { tag: '@regression' }, () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.goto();
     await inventoryPage.resetAppState(); // each test starts from an empty cart

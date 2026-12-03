@@ -1,6 +1,10 @@
-# One command runs the site and the full suite against it:
-# docker compose up --build --exit-code-from tests
-# Reports land in ./docker-results on your machine.
+# docker compose up --build
+#   Starts the site, the runner service (http://localhost:4000) and Mailpit
+#   (http://localhost:8025). Trigger runs with a signed POST /runs; reports arrive in Mailpit.
+#
+# npm run docker:test   (docker compose up --build --exit-code-from tests tests)
+#   One-shot: runs the full suite in a container against the site and exits.
+#   Reports land in ./docker-results on your machine.
 #
 # .env support (optional, same file as local runs):
 #   - PORT is read by Compose itself (${PORT:-3000} below) to set the site's port.
@@ -26,7 +30,55 @@ services:
       timeout: 3s
       retries: 15
 
+  # Catches every email the runner sends. Web UI + REST API on 8025, SMTP on 1025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+      - "1025:1025" # also lets `npm run runner` on your machine send here
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Webhook service: POST /runs queues a run, a worker runs Playwright, a notifier emails the report.
+  runner:
+    build:
+      context: .
+      target: runner
+    depends_on:
+      sprout-shop:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    # Overrides .env: values there usually point at localhost, which means this container.
+    environment:
+      CI: "true"
+      BASE_URL: http://sprout-shop:${PORT:-3000}
+      RUNNER_SECRET: ${RUNNER_SECRET:-dev-secret-change-me} # dev-only fallback; set your own in .env
+      RUNNER_PUBLIC_URL: http://localhost:4000 # links in emails are opened from your machine
+      NOTIFIER: email
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    ports:
+      - "4000:4000"
+    volumes:
+      - runner-data:/app/runner-data # SQLite queue + per-run reports survive `docker compose down`
+    ipc: host
+    init: true # forwards SIGTERM so the runner can requeue its current job on shutdown
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   tests:
+    profiles: [suite] # not started by plain `docker compose up`; npm run docker:test names it
     build:
       context: .
       target: tests
@@ -48,3 +100,6 @@ services:
       - ./docker-results:/app/docker-results
     ipc: host # recommended by Playwright: Chromium can crash with Docker's small default /dev/shm
     init: true # reaps browser zombie processes
+
+volumes:
+  runner-data:

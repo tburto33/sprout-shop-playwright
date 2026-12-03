@@ -3,5 +3,7 @@ test-results/
 playwright-report/
 blob-report/
 docker-results/
+runner-data/
+runner-e2e-report/
 .auth/
 .env
