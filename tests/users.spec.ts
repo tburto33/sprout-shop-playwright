@@ -6,7 +6,7 @@ import { PASSWORD, USERS } from '@data/users';
 // they document known defects and will start "unexpectedly passing" when a bug is fixed.
 test.use({ storageState: LOGGED_OUT });
 
-test.describe('problem_user', () => {
+test.describe('problem_user', { tag: '@regression' }, () => {
   test.beforeEach(async ({ loginPage }) => {
     await loginPage.goto();
     await loginPage.login(USERS.problem, PASSWORD);
@@ -43,7 +43,7 @@ test.describe('problem_user', () => {
   });
 });
 
-test.describe('error_user', () => {
+test.describe('error_user', { tag: '@regression' }, () => {
   test.beforeEach(async ({ loginPage }) => {
     await loginPage.goto();
     await loginPage.login(USERS.error, PASSWORD);
@@ -79,7 +79,7 @@ test.describe('error_user', () => {
   });
 });
 
-test.describe('performance_glitch_user', () => {
+test.describe('performance_glitch_user', { tag: '@regression' }, () => {
   test('login is slow but eventually succeeds', async ({ page, loginPage }) => {
     await loginPage.goto();
 
@@ -92,7 +92,7 @@ test.describe('performance_glitch_user', () => {
   });
 });
 
-test.describe('visual_user', () => {
+test.describe('visual_user', { tag: '@regression' }, () => {
   test('layout shifts on every load (why pixel snapshots are flaky here)', async ({ page, loginPage, inventoryPage }) => {
     await loginPage.goto();
     await loginPage.login(USERS.visual, PASSWORD);

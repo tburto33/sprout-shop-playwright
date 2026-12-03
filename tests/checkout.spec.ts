@@ -3,7 +3,7 @@ import { TAX_RATE, bySlug, money } from '@data/products';
 
 const SHIPPING = { firstName: 'Fern', lastName: 'Gully', postalCode: '40202' };
 
-test.describe('Checkout', () => {
+test.describe('Checkout', { tag: '@regression' }, () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.goto();
     await inventoryPage.resetAppState();

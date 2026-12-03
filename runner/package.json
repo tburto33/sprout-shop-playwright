@@ -1,0 +1,5 @@
+{
+  "//": "Scopes ES modules to runner/ so the root server.js can stay CommonJS. Dependencies live in the root package.json.",
+  "type": "module",
+  "private": true
+}

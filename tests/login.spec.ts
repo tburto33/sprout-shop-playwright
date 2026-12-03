@@ -3,7 +3,7 @@ import { PASSWORD, USERS } from '@data/users';
 
 test.use({ storageState: LOGGED_OUT });
 
-test.describe('Login', () => {
+test.describe('Login', { tag: '@regression' }, () => {
   test.beforeEach(async ({ loginPage, ui }) => {
     await loginPage.goto();
     await ui.multiVisAndEnabledCheck([loginPage.username, loginPage.password, loginPage.loginButton]);
